@@ -127,12 +127,24 @@ cd server && npm test
 
 ## Android APK (только GitHub Actions)
 
-Локальный Android SDK не нужен. APK собирается в CI:
+Локальный Android SDK не нужен. APK собирается в CI.
 
-1. Запушь репозиторий на GitHub.
-2. Открой **Actions → Android APK → Run workflow** (или просто сделай push в `main`).
-3. Через несколько минут скачай артефакт **handshake-debug-apk** —
-   внутри `app-debug.apk`.
+Сначала опубликуй репозиторий (один раз):
+
+```bash
+# создать пустой репозиторий handshake на github.com, затем:
+git remote add origin https://github.com/<твой-логин>/handshake.git
+git push -u origin main
+```
+
+Дальше:
+
+1. Открой **Actions → Android APK** — сборка стартует сама после push
+   (или нажми **Run workflow**).
+2. Через несколько минут скачай артефакт **handshake-debug-apk** —
+   внутри `app-debug.apk`. Готовый APK лежит в `Artifacts` запуска.
+3. Если сборка упала — лог шага `Build debug APK` покажет файл и строку;
+   пришли его, и я поправлю.
 
 Workflow ставит JDK 17, Android SDK 35, кэширует Gradle и запускает
 `./gradlew :app:assembleDebug`.
