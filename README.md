@@ -1,217 +1,227 @@
-# Рукопожатие 🤝
+# Rukopozhatie · Рукопожатие
 
-Приложение-дружба, которую можно потрогать: два телефона трясут одновременно, сервер
-сравнивает ритм движения и создаёт **сеанс**. Внутри сеанса — чат, звонки, фото, видео,
-файлы и голосовые. Вокруг этого живёт дружба: процент, характер общения, серии, поинты,
-магазин подписок, подарки и амулеты.
+**Two phones. One rhythm. A friendship you can physically feel.**
 
-Это не учебный todo-лист: механика рукопожатия — настоящая. Оба телефона пишут
-акселерометр ~2,4 секунды, сервер нормализует сигналы и считает максимальную взаимную
-корреляцию с допуском по времени. Совпало — рукопожатие засчитано, нет — можно сразу
-попробовать ещё раз.
+Rukopozhatie is a full-stack Android app with a real server behind it. Two people shake
+their phones at the same time, the server compares the motion signals, and a shared
+**session** is created only if the rhythms match. A session unlocks a private chat with
+text, photos, video, files and voice messages, plus live voice calls.
 
----
+Friendship itself is a game layer: chemistry, communication character, daily streaks,
+points, premium tiers, gifts and amulets.
 
-## Что уже работает
+The interface is strictly monochrome — black, white and grey, vector icons only, no emoji.
 
-- **Профили** — регистрация/вход, имя, эмодзи-аватар, био, поинты, подписка.
-- **Друзья** — запрос по `@логину`, принятие/отклонение, удаление, онлайн-статус.
-- **Рукопожатие** — старт, ожидание второго телефона, сигнал «go», запись движения,
-  процент совпадения, подтверждение с обеих сторон, создание сеанса.
-- **Сеансы** — история встреч, процент, начисленные поинты, серия; из карточки можно
-  открыть чат или позвонить.
-- **Чат** — текст, фото, видео, файлы, голосовые, системные события, «печатает…»,
-  доставка по WebSocket.
-- **Звонки** — сигналинг по WebSocket и живой звук: 8 кГц моно PCM идёт через сервер.
-  Если микрофон запрещён, звонок всё равно соединяется (режим без звука).
-- **Химия дружбы** — 0…100%. Тёплые фразы повышают, оскорбления понижают; есть
-  дневное ограничение, чтобы нельзя было накрутить спамом.
-- **Характер общения** — отдельно для тебя и для друга: нежный, дружелюбный,
-  спокойный, напряжённый, токсичный.
-- **Серии** — рукопожатие с подтверждением или 5 сообщений за день продлевают серию;
-  за серию дают 1–10 поинтов.
-- **Поинты** — тряска 1–3, подтверждение 1–5, серия 1–10, дневной лимит 60.
-- **Магазин** — подписки «Стандарт»/«Про» себе или другу, подарки (роза … феникс),
-  амулеты (подкова, кубик судьбы, сова, маска хаоса).
-- **Подарки** — комментарий, анонимность, отображение в профиле; получатель может
-  продать подарок (поинты, но химия падает) или улучшить (дороже, но химия растёт).
-- **Амулеты** — гарантированный буст, 50/50 или полный рандом с подарком.
-
-Подписка добавляет возможности и не отнимает базовые: «Про» открывает легендарный
-подарок и расширенную аналитику, «Стандарт» — амулет «Сова» и щит серии.
+[![Android APK](https://github.com/Volodymyr538/rukopozhatie/actions/workflows/android.yml/badge.svg)](https://github.com/Volodymyr538/rukopozhatie/actions/workflows/android.yml)
+[![Server](https://github.com/Volodymyr538/rukopozhatie/actions/workflows/server.yml/badge.svg)](https://github.com/Volodymyr538/rukopozhatie/actions/workflows/server.yml)
+[![Release](https://img.shields.io/github/v/release/Volodymyr538/rukopozhatie)](https://github.com/Volodymyr538/rukopozhatie/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-white.svg)](LICENSE)
 
 ---
 
-## Структура
+## The core mechanic
+
+There is no QR code, no Bluetooth handshake and no “add me” link at the moment of
+connection. The connection is the movement:
 
 ```
-android/                 Android-клиент: Kotlin + Jetpack Compose
+ phone A                        server                        phone B
+    │                             │                             │
+    │  start challenge            │                             │
+    ├────────────────────────────►│◄─────────── accept ─────────┤
+    │                             │                             │
+    │◄────────── "go" ────────────┼────────── "go" ────────────►│
+    │                             │                             │
+    │  ~2.4 s accelerometer       │       ~2.4 s accelerometer  │
+    ├────────────────────────────►│◄────────────────────────────┤
+    │                             │                             │
+    │        resample → z-score → cross-correlation ±lag         │
+    │                             │                             │
+    │◄──── match % + points ──────┼──── match % + points ──────►│
+    │                             │                             │
+    │  confirm                    │                    confirm  │
+    ├────────────────────────────►│◄────────────────────────────┤
+    │                             │                             │
+    │◄───────── session saved, chat unlocked, streak continues ─►│
+```
+
+- Acceleration magnitude is resampled to 96 points and z-normalised.
+- The maximum cross-correlation is searched over a lag of ±12 points, so the two
+  people do not have to start shaking with millisecond precision.
+- A match below **30%** is a miss. The failed challenge expires immediately and a new
+  attempt can be started without waiting for a cooldown.
+- Shake points (1–3) depend on average motion energy; confirmation points (1–5) depend
+  on the match percentage.
+
+## Features
+
+**People**
+- Registration and login, display name, bio, points and subscription state.
+- Friend requests by `@username`, accept/decline, remove, online presence.
+- Friendship ring: 0–100% chemistry with a daily cap so it cannot be farmed with spam.
+- Communication character for each side: tender, friendly, calm, tense, toxic.
+- Streaks from daily handshakes or five messages in a day; the streak awards 1–10 points.
+
+**Sessions**
+- Every confirmed handshake is stored as a session with match %, points and streak.
+- A session opens a private chat: text, photos, video, arbitrary files and voice notes.
+- Messages are delivered over WebSocket; typing indicators and system events included.
+- Voice calls use WebSocket signalling and relayed 8 kHz mono PCM. If the microphone
+  is denied, the call still connects silently instead of failing.
+
+**Economy**
+- Points shop: Standard and Pro subscriptions for yourself or a friend.
+- Premium adds features without taking away the free ones (Pro opens the legendary
+  gift and extended perks; Standard unlocks the owl amulet and streak protection).
+- Gifts from the Telegram-like catalog: rose, heart, bear, star, crown, crystal, comet,
+  phoenix. Optional comment, optional anonymity, visible on the profile.
+- The receiver can sell a gift for points (chemistry drops) or upgrade it to a new style
+  (chemistry rises).
+- Amulets: guaranteed boost, 50/50 outcomes, or full chaos with a gift attached.
+
+## Tech stack
+
+| Layer | Choice |
+|---|---|
+| Android | Kotlin 2.0, Jetpack Compose (Material 3), single activity, manual navigation |
+| Networking | OkHttp + `org.json`, plain REST and a raw WebSocket client |
+| Audio | `AudioRecord` / `AudioTrack`, PCM relayed through the server |
+| Server | Node.js 24, Express, `ws`, built-in `node:sqlite` — zero native dependencies |
+| Storage | SQLite + files on disk served by unguessable UUID |
+| CI | GitHub Actions: debug APK, server tests, Docker image |
+
+No Retrofit, no kotlinx.serialization, no navigation-compose, no local Android SDK needed
+for development: the APK is built by GitHub Actions.
+
+## Repository layout
+
+```
+android/                    Android client
   app/src/main/java/com/handshake/app/
-    MainActivity.kt      навигация, экран звонка, тосты
-    Api.kt Store.kt      REST-клиент, состояние, репозиторий
-    Models.kt            DTO рукопожатия, дружбы, чата, магазина
-    HandshakeScreen.kt   запись акселерометра и подтверждение
-    ChatScreen.kt        чат, вложения, голосовые, звонок
-    CallManager.kt       WebSocket-сигналинг + PCM-аудио
-    ShakeDetector.kt     запись и энергия движения
-    ...
-server/                  Node 24 + Express + ws + node:sqlite
+    MainActivity.kt         app shell, navigation, call overlay
+    Api.kt Store.kt         REST client, state, repository
+    Models.kt               DTOs for handshake, friendship, chat, shop
+    HandshakeScreen.kt      accelerometer recording and confirmation
+    ChatScreen.kt           chat, attachments, voice notes, calling
+    CallManager.kt          WebSocket signalling + PCM audio
+    ShakeDetector.kt        motion capture and energy
+    Components.kt Theme.kt  monochrome design system and vector icons
+server/                     Node 24 server
   src/
-    index.js             HTTP + REST + /files + WebSocket
-    handshake.js         жизненный цикл рукопожатия
-    matching.js          сравнение сигналов (чистая функция)
-    friendship.js        химия, характер общения, серии
-    economy.js           поинты, магазин, подарки, амулеты
-    realtime.js          присутствие, чат, звонки, PCM-релей
-    routes/              auth, friends, handshake, shop
-  test/                  17 тестов: e2e и юнит
-docs/API.md              полный контракт REST/WS
-.github/workflows/       сборка APK и тесты сервера
+    index.js                HTTP, REST, /files, WebSocket upgrade
+    handshake.js            challenge lifecycle
+    matching.js             signal comparison (pure function)
+    friendship.js           chemistry, vibes, streaks
+    economy.js              points, shop, gifts, amulets
+    realtime.js             presence, chat, calls, PCM relay
+    routes/                 auth, friends, handshake, shop
+  test/                     17 tests: e2e and unit
+docs/API.md                 complete REST/WebSocket contract
+.github/workflows/          APK build, server tests and Docker build
 ```
 
----
+## Run the server
 
-## Быстрый старт сервера
-
-Нужен Node.js 24 (минимум 22.5 — из-за встроенного `node:sqlite`).
+Requires **Node.js 24** (minimum 22.5 because of the built-in `node:sqlite`).
 
 ```bash
 cd server
 npm ci
-npm run seed      # демо-друзья mira/lia с историей и сеансом
+npm run seed      # demo friends mira/lia with history and a saved session
 npm start         # http://0.0.0.0:8080
 ```
 
-Демо-аккаунты после `seed`:
+Demo accounts after seeding:
 
 ```
 mira / secret1
 lia  / secret1
 ```
 
-Полезные переменные окружения:
+Environment variables:
 
-| Переменная   | По умолчанию     | Смысл                              |
-|--------------|------------------|------------------------------------|
-| `PORT`       | `8080`           | порт HTTP/WS                       |
-| `DATA_DIR`   | `server/data`    | SQLite, секрет подписи токенов     |
-| `UPLOAD_DIR` | `server/uploads` | файлы из чата                      |
-| `SECRET`     | генерируется     | ключ HMAC для токенов              |
-| `ALLOW_DEV`  | выкл.            | включает `POST /api/dev/grant`     |
-
-Для локальной отладки поинтов:
-
-```bash
-ALLOW_DEV=1 npm start
-curl -X POST http://localhost:8080/api/dev/grant \
-  -H "Authorization: Bearer <token>" \
-  -H "Content-Type: application/json" \
-  -d '{"points": 500}'
-```
+| Variable | Default | Meaning |
+|---|---|---|
+| `PORT` | `8080` | HTTP/WebSocket port |
+| `DATA_DIR` | `server/data` | SQLite database and token secret |
+| `UPLOAD_DIR` | `server/uploads` | chat attachments |
+| `SECRET` | generated | HMAC key for tokens |
+| `ALLOW_DEV` | off | enables `POST /api/dev/grant` |
 
 Docker:
 
 ```bash
 cd server
-docker build -t handshake-server .
-docker run -p 8080:8080 -v handshake:/data handshake-server
+docker build -t rukozhatie-server .
+docker run -p 8080:8080 -v rukozhatie:/data rukozhatie-server
 ```
 
-Тесты:
+Tests:
 
 ```bash
 cd server && npm test
 ```
 
----
+The full contract is in [docs/API.md](docs/API.md).
 
-## Android APK (только GitHub Actions)
+## Android app
 
-Локальный Android SDK не нужен. APK собирается в CI.
+Download the latest APK from [Releases](https://github.com/Volodymyr538/rukopozhatie/releases/latest),
+or grab the `handshake-debug-apk` artifact from the latest **Android APK** workflow run.
 
-Сначала опубликуй репозиторий (один раз):
+The APK is built exclusively in CI:
 
-```bash
-# создать пустой репозиторий handshake на github.com, затем:
-git remote add origin https://github.com/<твой-логин>/handshake.git
-git push -u origin main
-```
+1. Create a repository and push `main`.
+2. The workflow installs JDK 17 and Android SDK 35, caches Gradle and runs
+   `./gradlew :app:assembleDebug`.
+3. Download `app-debug.apk` from the run artifacts.
 
-Дальше:
+On the login screen, set the server address:
 
-1. Открой **Actions → Android APK** — сборка стартует сама после push
-   (или нажми **Run workflow**).
-2. Через несколько минут скачай артефакт **handshake-debug-apk** —
-   внутри `app-debug.apk`. Готовый APK лежит в `Artifacts` запуска.
-3. Если сборка упала — лог шага `Build debug APK` покажет файл и строку;
-   пришли его, и я поправлю.
+- emulator: `http://10.0.2.2:8080`
+- phone on the same Wi-Fi: `http://<computer-ip>:8080`
+- production: your HTTPS deployment (the WebSocket URL becomes `wss://` automatically)
 
-Workflow ставит JDK 17, Android SDK 35, кэширует Gradle и запускает
-`./gradlew :app:assembleDebug`.
+Cleartext HTTP is allowed explicitly for local testing.
 
-Если захочешь собрать локально (не обязательно):
+## Try the handshake with two phones
 
-```bash
-cd android
-./gradlew :app:assembleDebug
-```
+1. Start the server and run `npm run seed` on a computer.
+2. Install the APK on two phones (or an emulator and a phone).
+3. Set the same server address on both.
+4. Sign in as `mira` on the first and `lia` on the second.
+5. On both, open the friend and tap **Рукопожатие**. The second client joins the room
+   and starts the countdown automatically.
+6. After the **go** signal, shake both phones vigorously for about two seconds, ideally
+   with a similar rhythm.
+7. When the percentage appears, both tap **Подтвердить**. A session is saved, points and
+   the streak are awarded, and chat plus calling are unlocked.
 
-APK появится в `android/app/build/outputs/apk/debug/`.
+A match below 30% shows **Ещё раз** and starts a new round immediately.
 
-### Адрес сервера
+## Scoring and chemistry
 
-На экране входа есть поле «Адрес сервера»:
+- **Signal**: acceleration magnitude in g, resampled to 96 points, z-normalised.
+- **Match**: maximum cross-correlation over ±12 lags; threshold 0.3.
+- **Shake points**: 1–3 from average motion energy.
+- **Confirm points**: `1 + round(match × 4)` → 1–5.
+- **Chemistry**: starts at 50. Messages are dampened to at most +3 / −6 per day;
+  handshake +2, gift +1, gift upgrade +3, gift sold −5; amulets vary.
+- **Daily gameplay cap** for shake, confirm and streak points: 60.
 
-- эмулятор: `http://10.0.2.2:8080`
-- телефон в той же Wi-Fi: `http://192.168.х.х:8080` (IP компьютера с сервером)
-- интернет: адрес своего деплоя (`https://…`, тогда WebSocket сам станет `wss://`)
+## Honest limitations
 
-HTTP разрешён явно (`usesCleartextTraffic`), чтобы можно было тестировать без TLS.
-Для публичного сервера лучше поставить reverse proxy с HTTPS.
+- SQLite and the WebSocket hub live in one process: this is a real single-node server,
+  not a horizontally scalable platform.
+- Calls are not WebRTC. Audio is relayed as raw PCM, enough for a one-to-one demo but
+  a production build would need WebRTC and TURN.
+- Files are limited to 25 MB and served by unguessable UUID without authorization,
+  like direct links in messengers.
+- Tokens live for 30 days; production should add refresh and revocation.
+- Passwords are hashed with scrypt, but any public deployment still needs HTTPS,
+  backups and a proper secret.
+- The app UI is in Russian; the code and documentation are in English.
 
----
+## License
 
-## Как проверить рукопожатие на двух телефонах
-
-1. Запусти сервер и `npm run seed` на компьютере.
-2. Установи APK на два телефона (или эмулятор + телефон).
-3. На обоих укажи один и тот же адрес сервера.
-4. Войди как `mira` на первом и `lia` на втором.
-5. На первом: **Друзья → Мира/Ли → Рукопожатие**. На втором открой того же друга
-   и тоже нажми **Рукопожатие** — второй клиент автоматически примет сессию.
-6. После сигнала «тряси!» энергично тряси оба телефона ~2 секунды, желательно в
-   похожем ритме.
-7. Когда появится процент — оба нажми **Подтвердить**. Появится сеанс, поинты и
-   серия. Дальше — чат, звонок, подарки.
-
-Процент ниже 30% считается несовпадением: экран предложит «Ещё раз», и новый
-конфетти-раунд начнётся сразу, без ожидания.
-
----
-
-## Как это посчитано
-
-- **Сигнал**: магнитуда ускорения в g, ресемплинг до 96 точек, z-нормализация.
-- **Совпадение**: максимальная кросс-корреляция по лагам ±12 точек; порог 0,3.
-  Это терпимо к тому, что телефоны трясут не идеально одновременно.
-- **Очки за тряску**: 1–3 по средней энергии движения.
-- **Очки за подтверждение**: `1 + round(match × 4)` → 1–5.
-- **Химия**: старт 50; сообщения дают максимум +3 / −6 в день, рукопожатие +2,
-  подарок +1, улучшение подарка +3, продажа −5; амулеты — по правилам.
-- **Дневной лимит** игровых поинтов (тряска/подтверждение/серия) — 60.
-
----
-
-## Ограничения и честные предупреждения
-
-- SQLite и WebSocket-хаб живут в одном процессе: это честный однонодовый сервер,
-  не горизонтально масштабируемая платформа.
-- Звонки — не WebRTC: звук идёт через сервер сырым PCM. Этого достаточно для
-  демо и разговора один-на-один, но для продакшена нужен WebRTC/TURN.
-- Файлы до 25 МБ, отдаются по неугадываемому UUID без авторизации (как в мессенджерах
-  по прямой ссылке).
-- Токены живут 30 дней; для продакшена стоит добавить refresh/revoke.
-- Пароли хешируются scrypt-ом на сервере, но публичный деплой всё равно требует
-  HTTPS, бэкапов и нормального секрета.
-
-Полный контракт API — в [docs/API.md](docs/API.md).
+[MIT](LICENSE) © 2026 Volodymyr538
