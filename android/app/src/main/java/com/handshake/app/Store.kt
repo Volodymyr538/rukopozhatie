@@ -15,7 +15,7 @@ object Store {
         private set
 
     var user by mutableStateOf<User?>(null)
-    var baseUrl by mutableStateOf("http://10.0.2.2:8080")
+    var serverUrl by mutableStateOf("http://10.0.2.2:8080")
         private set
 
     var friends by mutableStateOf<List<Friend>>(emptyList())
@@ -31,17 +31,17 @@ object Store {
 
     fun init(context: Context) {
         prefs = context.applicationContext.getSharedPreferences("handshake", Context.MODE_PRIVATE)
-        baseUrl = prefs.getString("baseUrl", baseUrl) ?: baseUrl
+        serverUrl = prefs.getString("baseUrl", serverUrl) ?: serverUrl
         val saved = prefs.getString("token", null)
         token = saved
-        Api.baseUrl = baseUrl
+        Api.baseUrl = serverUrl
         Api.token = saved
         ready = true
     }
 
     fun setBaseUrl(value: String) {
         val clean = value.trim().trimEnd('/').ifBlank { "http://10.0.2.2:8080" }
-        baseUrl = clean
+        serverUrl = clean
         Api.baseUrl = clean
         if (this::prefs.isInitialized) prefs.edit().putString("baseUrl", clean).apply()
     }
@@ -51,7 +51,7 @@ object Store {
         user = newUser
         Api.token = newToken
         if (this::prefs.isInitialized) {
-            prefs.edit().putString("token", newToken).putString("baseUrl", baseUrl).apply()
+            prefs.edit().putString("token", newToken).putString("baseUrl", serverUrl).apply()
         }
     }
 

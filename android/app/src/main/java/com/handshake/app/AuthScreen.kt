@@ -36,7 +36,7 @@ fun AuthScreen(onLoggedIn: () -> Unit) {
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var displayName by remember { mutableStateOf("") }
-    var server by remember { mutableStateOf(Store.baseUrl) }
+    var server by remember { mutableStateOf(Store.serverUrl) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
