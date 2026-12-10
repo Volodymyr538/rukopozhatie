@@ -108,7 +108,7 @@ function deliver(f, userId, payload) {
       friendshipId: f.id,
       senderId: userId,
       type: 'system',
-      text: `🔥 Серия дружбы ${streakBump.streak} — вы держитесь вместе`,
+      text: `Серия дружбы ${streakBump.streak} — вы держитесь вместе`,
       meta: { streak: streakBump.streak, points },
     })
     push(f.id, system)

@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,7 +16,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Call
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -133,7 +138,7 @@ fun CallOverlay() {
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color(0xF50B0B12)),
+            .background(Color(0xF5000000)),
         contentAlignment = Alignment.Center,
     ) {
         Column(
@@ -144,11 +149,13 @@ fun CallOverlay() {
         ) {
             Box(
                 Modifier
-                    .clip(RoundedCornerShape(40.dp))
-                    .background(HsViolet.copy(alpha = 0.16f))
-                    .padding(horizontal = 34.dp, vertical = 30.dp),
+                    .size(108.dp)
+                    .clip(RoundedCornerShape(54.dp))
+                    .background(HsCard)
+                    .border(1.dp, HsStroke, RoundedCornerShape(54.dp)),
+                contentAlignment = Alignment.Center,
             ) {
-                Text("📞", fontSize = 54.sp)
+                Icon(Icons.Outlined.Call, contentDescription = null, tint = HsText, modifier = Modifier.size(44.dp))
             }
             Spacer(Modifier.height(22.dp))
             Text(peer, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = HsText)
@@ -167,7 +174,7 @@ fun CallOverlay() {
                 Spacer(Modifier.height(10.dp))
                 Text(
                     formatDuration(clock - state.startedAt),
-                    color = HsCyan,
+                    color = HsText,
                     fontSize = 22.sp,
                     fontWeight = FontWeight.SemiBold,
                 )

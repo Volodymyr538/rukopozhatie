@@ -1,6 +1,7 @@
 package com.handshake.app
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,7 +12,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material.icons.outlined.Warning
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -83,30 +89,41 @@ fun AuthScreen(onLoggedIn: () -> Unit) {
     ) {
         Box(
             Modifier
+                .size(92.dp)
                 .clip(CircleShape)
-                .background(HsViolet.copy(alpha = 0.18f))
-                .padding(horizontal = 30.dp, vertical = 26.dp),
+                .background(HsCard)
+                .border(1.dp, HsStroke, CircleShape),
+            contentAlignment = Alignment.Center,
         ) {
-            Text("🤝", fontSize = 46.sp)
+            Icon(Icons.Outlined.Sync, contentDescription = null, tint = HsText, modifier = Modifier.size(38.dp))
         }
-        Spacer(Modifier.height(18.dp))
-        Text("РУКОПОЖАТИЕ", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = HsText)
+        Spacer(Modifier.height(20.dp))
+        Text(
+            "РУКОПОЖАТИЕ",
+            fontSize = 22.sp,
+            fontWeight = FontWeight.Bold,
+            color = HsText,
+            letterSpacing = 4.sp,
+        )
+        Spacer(Modifier.height(6.dp))
         Text(
             "дружба, которую можно потрогать",
             color = HsDim,
-            fontSize = 12.sp,
+            fontSize = 11.sp,
             textAlign = TextAlign.Center,
+            letterSpacing = 0.4.sp,
         )
-        Spacer(Modifier.height(26.dp))
+        Spacer(Modifier.height(28.dp))
 
         HsCard {
             Text(
                 if (register) "Новый профиль" else "Вход",
-                fontSize = 18.sp,
+                fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = HsText,
+                letterSpacing = 0.8.sp,
             )
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(16.dp))
 
             HsField(username, { username = it }, "Логин (латиница)")
             Spacer(Modifier.height(10.dp))
@@ -122,6 +139,7 @@ fun AuthScreen(onLoggedIn: () -> Unit) {
             }
             Spacer(Modifier.height(10.dp))
             HsField(server, { server = it }, "Адрес сервера")
+            Spacer(Modifier.height(6.dp))
             Text(
                 "эмулятор: http://10.0.2.2:8080 · телефон: http://IP:8080",
                 color = HsDim,
@@ -129,14 +147,18 @@ fun AuthScreen(onLoggedIn: () -> Unit) {
             )
 
             if (error != null) {
-                Spacer(Modifier.height(8.dp))
-                Text(error!!, color = HsRose, fontSize = 12.sp)
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.Warning, contentDescription = null, tint = HsText, modifier = Modifier.size(14.dp))
+                    Spacer(Modifier.size(6.dp))
+                    Text(error!!, color = HsText, fontSize = 11.sp)
+                }
             }
 
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(18.dp))
             HsButton(if (register) "Создать профиль" else "Войти", loading = loading) { submit() }
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(14.dp))
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -146,29 +168,30 @@ fun AuthScreen(onLoggedIn: () -> Unit) {
                 Text(
                     if (register) "Уже есть аккаунт? " else "Нет аккаунта? ",
                     color = HsDim,
-                    fontSize = 12.sp,
+                    fontSize = 11.sp,
                 )
                 Text(
                     if (register) "Войти" else "Создать",
-                    color = HsCyan,
-                    fontSize = 12.sp,
+                    color = HsText,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(start = 4.dp),
                 )
             }
         }
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(18.dp))
         Text(
-            "демо: mira / secret1  ·  lia / secret1",
+            "демо: mira / secret1 · lia / secret1",
             color = HsDim,
-            fontSize = 11.sp,
+            fontSize = 10.sp,
             textAlign = TextAlign.Center,
+            letterSpacing = 0.3.sp,
         )
         Spacer(Modifier.height(6.dp))
         Text(
             "нажми «Создать», чтобы зарегистрировать свой профиль",
-            color = HsDim.copy(alpha = 0.7f),
+            color = HsDim.copy(alpha = 0.65f),
             fontSize = 10.sp,
             textAlign = TextAlign.Center,
         )

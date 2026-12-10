@@ -12,6 +12,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,6 +32,18 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.outlined.AttachFile
+import androidx.compose.material.icons.outlined.Call
+import androidx.compose.material.icons.outlined.InsertDriveFile
+import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.Pause
+import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.Stop
+import androidx.compose.material.icons.outlined.Videocam
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -102,7 +115,7 @@ fun ChatScreen(friendshipId: String, onBack: () -> Unit) {
                 val result = Repo.sendText(friendshipId, body)
                 append(result.message)
                 friend = result.friend
-                if (result.points > 0) Store.flash("+${result.points} ✦ за серию")
+                if (result.points > 0) Store.flash("+${result.points} поинтов за серию")
             } catch (e: Exception) {
                 text = body
                 Store.flash(humanError(e))
@@ -246,9 +259,14 @@ fun ChatScreen(friendshipId: String, onBack: () -> Unit) {
                     .clickable { onBack() },
                 contentAlignment = Alignment.Center,
             ) {
-                Text("‹", fontSize = 28.sp, color = HsText)
+                Icon(
+                    Icons.AutoMirrored.Outlined.ArrowBack,
+                    contentDescription = "Назад",
+                    tint = HsText,
+                    modifier = Modifier.size(20.dp),
+                )
             }
-            Avatar(friend?.user?.emoji ?: "🫱", 36.dp, friend?.user?.premium == true, friend?.online == true)
+            Avatar(friend?.user?.displayName ?: "Друг", 36.dp, friend?.user?.premium == true, friend?.online == true)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(
@@ -264,7 +282,7 @@ fun ChatScreen(friendshipId: String, onBack: () -> Unit) {
                         friend?.online == true -> "онлайн"
                         else -> "рукопожатие связывает вас"
                     },
-                    color = if (typing) HsCyan else HsDim,
+                    color = if (typing) HsText else HsDim,
                     fontSize = 10.sp,
                 )
             }
@@ -272,7 +290,7 @@ fun ChatScreen(friendshipId: String, onBack: () -> Unit) {
                 Modifier
                     .size(42.dp)
                     .clip(CircleShape)
-                    .background(HsCard2)
+                    .border(1.dp, HsStroke, CircleShape)
                     .clickable {
                         val name = friend?.user?.displayName ?: "Друг"
                         CallManager.startCall(friendshipId, name)
@@ -280,7 +298,7 @@ fun ChatScreen(friendshipId: String, onBack: () -> Unit) {
                     },
                 contentAlignment = Alignment.Center,
             ) {
-                Text("📞", fontSize = 17.sp)
+                Icon(Icons.Outlined.Call, contentDescription = "Позвонить", tint = HsText, modifier = Modifier.size(18.dp))
             }
         }
 
@@ -310,9 +328,14 @@ fun ChatScreen(friendshipId: String, onBack: () -> Unit) {
                     .padding(horizontal = 16.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("●", color = HsRose, fontSize = 14.sp)
+                Box(
+                    Modifier
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(HsText),
+                )
                 Spacer(Modifier.width(8.dp))
-                Text("идёт запись — нажми 🎤 ещё раз, чтобы отправить", color = HsRose, fontSize = 11.sp)
+                Text("идёт запись — нажми кнопку ещё раз, чтобы отправить", color = HsText, fontSize = 10.sp)
             }
         }
 
@@ -326,11 +349,11 @@ fun ChatScreen(friendshipId: String, onBack: () -> Unit) {
                 Modifier
                     .size(40.dp)
                     .clip(CircleShape)
-                    .background(HsCard2)
+                    .border(1.dp, HsStroke, CircleShape)
                     .clickable { filePicker.launch("*/*") },
                 contentAlignment = Alignment.Center,
             ) {
-                Text("📎", fontSize = 17.sp)
+                Icon(Icons.Outlined.AttachFile, contentDescription = "Вложение", tint = HsText, modifier = Modifier.size(18.dp))
             }
             Spacer(Modifier.width(8.dp))
             Box(Modifier.weight(1f)) {
@@ -352,22 +375,33 @@ fun ChatScreen(friendshipId: String, onBack: () -> Unit) {
                 Modifier
                     .size(40.dp)
                     .clip(CircleShape)
-                    .background(if (recording) HsRose.copy(alpha = 0.25f) else HsCard2)
+                    .background(if (recording) HsText else Color.Transparent)
+                    .border(1.dp, if (recording) Color.Transparent else HsStroke, CircleShape)
                     .clickable { toggleVoice() },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(if (recording) "⏹" else "🎤", fontSize = 16.sp)
+                Icon(
+                    if (recording) Icons.Outlined.Stop else Icons.Outlined.Mic,
+                    contentDescription = if (recording) "Остановить запись" else "Голосовое",
+                    tint = if (recording) HsOnAccent else HsText,
+                    modifier = Modifier.size(18.dp),
+                )
             }
             Spacer(Modifier.width(8.dp))
             Box(
                 Modifier
                     .size(44.dp)
                     .clip(CircleShape)
-                    .background(if (text.isBlank() || sending) HsCard2 else HsViolet)
+                    .background(if (text.isBlank() || sending) HsCard2 else HsText)
                     .clickable(enabled = text.isNotBlank() && !sending) { sendTextMessage() },
                 contentAlignment = Alignment.Center,
             ) {
-                Text("➤", color = if (text.isBlank() || sending) HsDim else Color.White, fontSize = 16.sp)
+                Icon(
+                    Icons.Filled.Send,
+                    contentDescription = "Отправить",
+                    tint = if (text.isBlank() || sending) HsDim else HsOnAccent,
+                    modifier = Modifier.size(18.dp),
+                )
             }
         }
     }
@@ -409,15 +443,22 @@ private fun MessageRow(
 
         "call" -> {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                Text(
-                    "📞 ${message.text} · ${formatDuration(((message.meta?.optInt("callSeconds") ?: 0) * 1000).toLong())}",
-                    color = HsCyan,
-                    fontSize = 11.sp,
-                    modifier = Modifier
+                Row(
+                    Modifier
                         .clip(RoundedCornerShape(20.dp))
                         .background(HsCard2)
+                        .border(1.dp, HsStroke, RoundedCornerShape(20.dp))
                         .padding(horizontal = 12.dp, vertical = 6.dp),
-                )
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Outlined.Call, contentDescription = null, tint = HsDim, modifier = Modifier.size(12.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        "${message.text} · ${formatDuration(((message.meta?.optInt("callSeconds") ?: 0) * 1000).toLong())}",
+                        color = HsDim,
+                        fontSize = 10.sp,
+                    )
+                }
             }
         }
 
@@ -440,7 +481,7 @@ private fun MessageRow(
                                     bottomEnd = if (mine) 4.dp else 18.dp,
                                 ),
                             )
-                            .background(if (mine) HsViolet else HsCard2)
+                            .background(if (mine) HsText else HsCard2)
                             .padding(horizontal = 12.dp, vertical = 9.dp),
                     ) {
                         Column {
@@ -462,34 +503,57 @@ private fun MessageRow(
                                 "voice" -> {
                                     val url = message.file?.url
                                     val duration = ((message.meta?.optInt("durationMs") ?: 0) / 1000)
-                                    Text(
-                                        if (playingId == message.id) "⏸ голосовое · ${duration}с"
-                                        else "▶ голосовое · ${duration}с",
-                                        color = if (mine) Color.White else HsText,
-                                        fontSize = 13.sp,
-                                        modifier = Modifier.clickable {
-                                            if (url != null) onPlay(url, message.id)
-                                        },
-                                    )
+                                    val tint = if (mine) HsOnAccent else HsText
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(
+                                            if (playingId == message.id) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
+                                            contentDescription = null,
+                                            tint = tint,
+                                            modifier = Modifier.size(15.dp),
+                                        )
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(
+                                            "голосовое · ${duration}с",
+                                            color = tint,
+                                            fontSize = 12.sp,
+                                            modifier = Modifier.clickable {
+                                                if (url != null) onPlay(url, message.id)
+                                            },
+                                        )
+                                    }
                                 }
 
-                                "video" -> Text(
-                                    "🎬 ${message.file?.name ?: "видео"}",
-                                    color = if (mine) Color.White else HsText,
-                                    fontSize = 13.sp,
-                                    modifier = Modifier.clickable { openFile(message.file?.url) },
-                                )
+                                "video" -> {
+                                    val tint = if (mine) HsOnAccent else HsText
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Icons.Outlined.Videocam, contentDescription = null, tint = tint, modifier = Modifier.size(15.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(
+                                            message.file?.name ?: "видео",
+                                            color = tint,
+                                            fontSize = 12.sp,
+                                            modifier = Modifier.clickable { openFile(message.file?.url) },
+                                        )
+                                    }
+                                }
 
-                                "file" -> Text(
-                                    "📄 ${message.file?.name ?: "файл"}",
-                                    color = if (mine) Color.White else HsText,
-                                    fontSize = 13.sp,
-                                    modifier = Modifier.clickable { openFile(message.file?.url) },
-                                )
+                                "file" -> {
+                                    val tint = if (mine) HsOnAccent else HsText
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Icons.Outlined.InsertDriveFile, contentDescription = null, tint = tint, modifier = Modifier.size(15.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(
+                                            message.file?.name ?: "файл",
+                                            color = tint,
+                                            fontSize = 12.sp,
+                                            modifier = Modifier.clickable { openFile(message.file?.url) },
+                                        )
+                                    }
+                                }
 
                                 else -> Text(
                                     message.text,
-                                    color = if (mine) Color.White else HsText,
+                                    color = if (mine) HsOnAccent else HsText,
                                     fontSize = 14.sp,
                                 )
                             }
@@ -497,7 +561,7 @@ private fun MessageRow(
                                 Spacer(Modifier.height(3.dp))
                                 Text(
                                     time,
-                                    color = if (mine) Color.White.copy(alpha = 0.6f) else HsDim,
+                                    color = if (mine) HsOnAccent.copy(alpha = 0.55f) else HsDim,
                                     fontSize = 9.sp,
                                 )
                             }

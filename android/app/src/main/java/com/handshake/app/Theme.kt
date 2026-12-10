@@ -5,32 +5,36 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-val HsBg = Color(0xFF0B0B12)
-val HsCard = Color(0xFF15151F)
-val HsCard2 = Color(0xFF1D1D2B)
-val HsViolet = Color(0xFF7C5CFF)
-val HsCyan = Color(0xFF22D3EE)
-val HsRose = Color(0xFFFF5C8A)
-val HsGold = Color(0xFFFFC857)
-val HsGreen = Color(0xFF4ADE80)
-val HsText = Color(0xFFF3F2FA)
-val HsDim = Color(0xFF9A9AB0)
-val HsStroke = Color(0x14FFFFFF)
+// Monochrome palette: only black, white and neutral greys.
+val HsBg = Color(0xFF000000)
+val HsCard = Color(0xFF0A0A0A)
+val HsCard2 = Color(0xFF141414)
+val HsViolet = Color(0xFFFFFFFF) // accent
+val HsCyan = Color(0xFFCFCFCF)
+val HsRose = Color(0xFF9E9E9E)
+val HsGold = Color(0xFFFFFFFF)
+val HsGreen = Color(0xFFFFFFFF)
+val HsText = Color(0xFFFFFFFF)
+val HsDim = Color(0xFF8C8C8C)
+val HsStroke = Color(0x24FFFFFF)
+val HsOnAccent = Color(0xFF000000)
 
 private val scheme = darkColorScheme(
-    primary = HsViolet,
-    onPrimary = Color.White,
-    primaryContainer = HsViolet,
+    primary = HsText,
+    onPrimary = HsOnAccent,
+    primaryContainer = HsCard2,
+    onPrimaryContainer = HsText,
     secondary = HsCyan,
-    tertiary = HsRose,
+    tertiary = HsDim,
     background = HsBg,
     onBackground = HsText,
     surface = HsCard,
     onSurface = HsText,
     surfaceVariant = HsCard2,
     onSurfaceVariant = HsDim,
-    outline = Color(0x33FFFFFF),
-    error = HsRose,
+    outline = Color(0x40FFFFFF),
+    error = HsText,
+    onError = HsBg,
 )
 
 @Composable

@@ -32,7 +32,7 @@ data class User(
             id = j.str("id"),
             username = j.str("username"),
             displayName = j.str("displayName"),
-            emoji = j.str("emoji", "🫱"),
+            emoji = j.str("emoji", ""),
             bio = j.str("bio"),
             points = j.ints("points"),
             premiumTier = j.str("premiumTier", "none"),
@@ -45,7 +45,7 @@ data class Vibe(val key: String, val label: String, val emoji: String) {
         fun from(j: JSONObject?): Vibe = Vibe(
             key = j?.str("key") ?: "unknown",
             label = j?.str("label") ?: "не раскрыт",
-            emoji = j?.str("emoji") ?: "🌱",
+            emoji = j?.str("emoji") ?: "",
         )
     }
 }
@@ -187,7 +187,7 @@ data class Gift(
             id = j.str("id"),
             giftId = j.str("giftId"),
             name = j.str("name"),
-            emoji = j.str("emoji", "🎁"),
+            emoji = j.str("emoji", ""),
             level = j.ints("level", 1),
             price = j.ints("price"),
             fromName = j.optJSONObject("from")?.str("displayName"),

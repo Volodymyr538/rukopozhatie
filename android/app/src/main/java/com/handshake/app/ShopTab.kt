@@ -1,5 +1,7 @@
 package com.handshake.app
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,10 +12,20 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CardGiftcard
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material.icons.outlined.Storefront
+import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -24,6 +36,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -67,13 +80,13 @@ fun ShopTab() {
     ) {
         HsCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("🛍", fontSize = 30.sp)
+                Icon(Icons.Outlined.Storefront, contentDescription = null, tint = HsText, modifier = Modifier.size(26.dp))
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Магазин", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = HsText)
-                    Text("трать поинты на тепло", color = HsDim, fontSize = 11.sp)
+                    Text("Магазин", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = HsText)
+                    Text("трать поинты на тепло", color = HsDim, fontSize = 10.sp)
                 }
-                Pill("✦ ${shop?.balance ?: 0}", HsGold)
+                PointsBadge(shop?.balance ?: 0)
             }
         }
 
@@ -81,19 +94,24 @@ fun ShopTab() {
         shop?.premium?.forEach { plan ->
             HsCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (plan.id == "pro") "👑" else "✨", fontSize = 24.sp)
+                    Icon(
+                        Icons.Outlined.WorkspacePremium,
+                        contentDescription = null,
+                        tint = HsText,
+                        modifier = Modifier.size(24.dp),
+                    )
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(plan.name, color = HsText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                        Text("${plan.days} дней · ${plan.price} ✦", color = HsDim, fontSize = 11.sp)
+                        Text(plan.name, color = HsText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        Text("${plan.days} дней · ${plan.price} поинтов", color = HsDim, fontSize = 10.sp)
                     }
                     if (activeTier == plan.id || (activeTier == "pro" && plan.id == "standard")) {
-                        Pill("активна", HsGreen)
+                        Pill("активна", HsDim)
                     }
                 }
                 Spacer(Modifier.height(8.dp))
                 plan.perks.forEach { perk ->
-                    Text("· $perk", color = HsDim, fontSize = 11.sp)
+                    Text("— $perk", color = HsDim, fontSize = 10.sp)
                 }
                 Spacer(Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -119,19 +137,21 @@ fun ShopTab() {
         shop?.gifts?.forEach { gift ->
             HsCard(padding = 14.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(gift.emoji, fontSize = 30.sp)
+                    GiftGlyph(gift.id, 28.dp, if (gift.locked) HsDim else HsText)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(gift.name, color = HsText, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                        Text(gift.name, color = HsText, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                         Text(
-                            if (gift.locked) (gift.lockText ?: "заблокировано") else "${gift.price} ✦ · ${gift.rarity}",
-                            color = if (gift.locked) HsRose else HsDim,
-                            fontSize = 11.sp,
+                            if (gift.locked) (gift.lockText ?: "заблокировано") else "${gift.price} поинтов · ${gift.rarity}",
+                            color = HsDim,
+                            fontSize = 10.sp,
                         )
                     }
                     Box(Modifier.width(120.dp)) {
-                        HsGhostButton(if (gift.locked) "🔒" else "Подарить", enabled = !gift.locked) {
-                            giftTarget = gift
+                        if (gift.locked) {
+                            HsGhostButton("Заблокировано", icon = Icons.Outlined.Lock, enabled = false) {}
+                        } else {
+                            HsGhostButton("Подарить", icon = Icons.Outlined.CardGiftcard) { giftTarget = gift }
                         }
                     }
                 }
@@ -142,21 +162,25 @@ fun ShopTab() {
         shop?.amulets?.forEach { amulet ->
             HsCard(padding = 14.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(amulet.emoji, fontSize = 28.sp)
+                    AmuletGlyph(amulet.id, 26.dp, if (amulet.locked) HsDim else HsText)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(amulet.name, color = HsText, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                        Text(amulet.description, color = HsDim, fontSize = 11.sp)
-                        Text("${amulet.price} ✦", color = HsGold, fontSize = 11.sp)
+                        Text(amulet.name, color = HsText, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                        Text(amulet.description, color = HsDim, fontSize = 10.sp)
+                        Text("${amulet.price} поинтов", color = HsDim, fontSize = 10.sp)
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                HsGhostButton(if (amulet.locked) "🔒 нужна подписка" else "Купить и применить", enabled = !amulet.locked) {
-                    act {
-                        val result = Repo.buyAmulet(amulet.id, Store.friends.firstOrNull()?.friendshipId)
-                        val payload = result.json.optJSONObject("result")
-                        amuletResult = (payload?.optString("title") ?: "Амулет сработал") to
-                            (payload?.optString("text") ?: "")
+                if (amulet.locked) {
+                    HsGhostButton("Нужна подписка", icon = Icons.Outlined.Lock, enabled = false) {}
+                } else {
+                    HsGhostButton("Купить и применить", icon = Icons.Outlined.Shield) {
+                        act {
+                            val result = Repo.buyAmulet(amulet.id, Store.friends.firstOrNull()?.friendshipId)
+                            val payload = result.json.optJSONObject("result")
+                            amuletResult = (payload?.optString("title") ?: "Амулет сработал") to
+                                (payload?.optString("text") ?: "")
+                        }
                     }
                 }
             }
@@ -194,7 +218,7 @@ fun ShopTab() {
             title = { Text(title, color = HsText) },
             text = { Text(text.ifBlank { "Судьба решила за тебя." }, color = HsDim) },
             confirmButton = {
-                TextButton({ amuletResult = null }) { Text("Ок", color = HsViolet) }
+                TextButton({ amuletResult = null }) { Text("Ок", color = HsText) }
             },
         )
     }
@@ -215,13 +239,13 @@ fun GiftPickerDialog(onPick: (ShopGift) -> Unit, onDismiss: () -> Unit) {
                         Modifier
                             .fillMaxWidth()
                             .clickable { onPick(gift) }
-                            .padding(vertical = 6.dp),
+                            .padding(vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(gift.emoji, fontSize = 22.sp)
+                        GiftGlyph(gift.id, 22.dp)
                         Spacer(Modifier.width(10.dp))
                         Text(gift.name, color = HsText, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                        Text("${gift.price} ✦", color = HsGold, fontSize = 12.sp)
+                        Text("${gift.price}", color = HsDim, fontSize = 11.sp)
                     }
                 }
             }
@@ -248,7 +272,7 @@ fun FriendPickerDialog(onDismiss: () -> Unit, onPick: (Friend) -> Unit) {
                             .padding(vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Avatar(friend.user.emoji, 28.dp)
+                        Avatar(friend.user.displayName, 28.dp)
                         Spacer(Modifier.width(10.dp))
                         Text(friend.user.displayName, color = HsText, fontSize = 13.sp)
                     }
@@ -278,12 +302,22 @@ fun GiftDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = HsCard,
-        title = { Text("${gift.emoji} ${gift.name}", color = HsText) },
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                GiftGlyph(gift.id, 22.dp)
+                Spacer(Modifier.width(8.dp))
+                Text(gift.name, color = HsText)
+            }
+        },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("${gift.price} ✦", color = HsGold, fontSize = 12.sp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.Star, contentDescription = null, tint = HsDim, modifier = Modifier.size(12.dp))
+                    Spacer(Modifier.width(5.dp))
+                    Text("${gift.price} поинтов", color = HsDim, fontSize = 11.sp)
+                }
                 if (candidates.isEmpty()) {
-                    Text("Сначала добавь друга", color = HsRose, fontSize = 12.sp)
+                    Text("Сначала добавь друга", color = HsText, fontSize = 12.sp)
                 }
                 candidates.forEachIndexed { i, friend ->
                     Row(
@@ -293,9 +327,9 @@ fun GiftDialog(
                             .padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(if (i == index) "◉" else "○", color = HsViolet)
-                        Spacer(Modifier.width(8.dp))
-                        Avatar(friend.user.emoji, 26.dp)
+                        RadioDot(i == index)
+                        Spacer(Modifier.width(9.dp))
+                        Avatar(friend.user.displayName, 26.dp)
                         Spacer(Modifier.width(8.dp))
                         Text(friend.user.displayName, color = HsText, fontSize = 13.sp)
                     }
@@ -305,9 +339,9 @@ fun GiftDialog(
                     Modifier.clickable { anonymous = !anonymous },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(if (anonymous) "☑" else "☐", color = HsCyan, fontSize = 16.sp)
-                    Spacer(Modifier.width(8.dp))
-                    Text("анонимный подарок", color = HsDim, fontSize = 12.sp)
+                    CheckBox(anonymous)
+                    Spacer(Modifier.width(9.dp))
+                    Text("анонимный подарок", color = HsDim, fontSize = 11.sp)
                 }
             }
         },
@@ -335,7 +369,7 @@ fun GiftDialog(
                         }
                     }
                 }
-            }) { Text(if (busy) "…" else "Отправить", color = HsViolet) }
+            }) { Text(if (busy) "…" else "Отправить", color = HsText) }
         },
         dismissButton = {
             TextButton(onDismiss) { Text("Отмена", color = HsDim) }

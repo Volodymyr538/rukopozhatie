@@ -10,10 +10,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CardGiftcard
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.Phone
+import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -81,35 +88,36 @@ fun FriendScreen(
         } else {
             HsCard {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Avatar(friend.user.emoji, 92.dp, friend.user.premium, friend.online)
-                    Spacer(Modifier.height(10.dp))
-                    Text(friend.user.displayName, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = HsText)
+                    Avatar(friend.user.displayName, 92.dp, friend.user.premium, friend.online)
+                    Spacer(Modifier.height(12.dp))
+                    Text(friend.user.displayName, fontSize = 21.sp, fontWeight = FontWeight.Bold, color = HsText)
                     Text(
                         "@${friend.user.username}" + if (friend.online) " · онлайн" else "",
-                        color = if (friend.online) HsGreen else HsDim,
-                        fontSize = 11.sp,
+                        color = if (friend.online) HsText else HsDim,
+                        fontSize = 10.sp,
+                        letterSpacing = 0.3.sp,
                     )
                     if (friend.user.premium) {
-                        Spacer(Modifier.height(6.dp))
-                        Pill(if (friend.user.premiumTier == "pro") "PRO" else "СТАНДАРТ", HsGold)
+                        Spacer(Modifier.height(7.dp))
+                        Pill(if (friend.user.premiumTier == "pro") "PRO" else "СТАНДАРТ", HsDim)
                     }
-                    Spacer(Modifier.height(14.dp))
+                    Spacer(Modifier.height(16.dp))
                     FriendshipRing(friend.score.toFloat() / 100f, 116.dp, 10.dp) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
                                 "${friend.score.toInt()}%",
-                                fontSize = 26.sp,
+                                fontSize = 25.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = HsText,
                             )
-                            Text("дружба", color = HsDim, fontSize = 10.sp)
+                            Text("дружба", color = HsDim, fontSize = 9.sp, letterSpacing = 0.5.sp)
                         }
                     }
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(18.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                         StatCell("${friend.days}", "дней")
-                        StatCell("${friend.msgs}", "сообщений", HsCyan)
-                        StatCell("${friend.streak}", "серия", HsRose)
+                        StatCell("${friend.msgs}", "сообщений")
+                        StatCell("${friend.streak}", "серия")
                     }
                 }
             }
@@ -124,33 +132,33 @@ fun FriendScreen(
             }
 
             HsCard {
-                HsButton("🤝 Рукопожатие") { onHandshake() }
+                HsButton("Рукопожатие", icon = Icons.Outlined.Sync) { onHandshake() }
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box(Modifier.weight(1f)) {
-                        HsGhostButton("💬 Чат") { onChat() }
+                        HsGhostButton("Чат", icon = Icons.Outlined.ChatBubbleOutline) { onChat() }
                     }
                     Box(Modifier.weight(1f)) {
-                        HsGhostButton("📞 Позвонить") {
+                        HsGhostButton("Позвонить", icon = Icons.Outlined.Phone) {
                             CallManager.startCall(friendshipId, friend.user.displayName)
                             Store.flash("Звоним ${friend.user.displayName}…")
                         }
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                HsGhostButton("🎁 Подарить") { showGiftPicker = true }
+                HsGhostButton("Подарить", icon = Icons.Outlined.CardGiftcard) { showGiftPicker = true }
             }
 
             HsCard {
                 SectionTitle("Подарки между вами")
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(10.dp))
                 val gifts = detail?.gifts ?: emptyList()
                 if (gifts.isEmpty()) {
-                    EmptyState("🎁", "Пока ничего", "Подарки делают дружбу теплее и поднимают процент")
+                    EmptyState(Icons.Outlined.CardGiftcard, "Пока ничего", "Подарки делают дружбу теплее и поднимают процент")
                 } else {
                     gifts.take(8).forEach { gift ->
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
-                            Text(gift.emoji, fontSize = 22.sp)
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 5.dp)) {
+                            GiftGlyph(gift.giftId, 22.dp)
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
                                 Text("${gift.name} · ур. ${gift.level}", color = HsText, fontSize = 12.sp)
@@ -158,17 +166,17 @@ fun FriendScreen(
                                     (if (gift.anonymous) "аноним" else gift.fromName ?: "друг") +
                                         " · " + SimpleDateFormat("d MMM, HH:mm", Locale("ru")).format(Date(gift.createdAt)),
                                     color = HsDim,
-                                    fontSize = 10.sp,
+                                    fontSize = 9.sp,
                                 )
                             }
-                            Pill(gift.status, if (gift.status == "active") HsGreen else HsDim)
+                            Pill(gift.status, HsDim)
                         }
                     }
                 }
             }
 
             HsCard {
-                HsGhostButton("Удалить друга", tint = HsRose) { confirmDelete = true }
+                HsGhostButton("Удалить друга") { confirmDelete = true }
             }
         }
         Spacer(Modifier.height(16.dp))
@@ -211,7 +219,7 @@ fun FriendScreen(
                             Store.flash(humanError(e))
                         }
                     }
-                }) { Text("Удалить", color = HsRose) }
+                }) { Text("Удалить", color = HsText) }
             },
             dismissButton = {
                 TextButton({ confirmDelete = false }) { Text("Отмена", color = HsDim) }
@@ -222,15 +230,20 @@ fun FriendScreen(
 
 @Composable
 private fun VibeBox(title: String, vibe: Vibe, modifier: Modifier = Modifier) {
-    Box(
-        modifier
-            .clickable { }
-            .padding(0.dp),
-    ) {
+    Box(modifier) {
         HsCard(padding = 12.dp) {
-            Text(title, color = HsDim, fontSize = 10.sp)
-            Spacer(Modifier.height(4.dp))
-            Text("${vibe.emoji} ${vibe.label}", color = HsText, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            Text(title, color = HsDim, fontSize = 9.sp, letterSpacing = 0.5.sp)
+            Spacer(Modifier.height(6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    vibeGlyph(vibe.key),
+                    contentDescription = null,
+                    tint = HsText,
+                    modifier = Modifier.size(15.dp),
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(vibe.label, color = HsText, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            }
         }
     }
 }

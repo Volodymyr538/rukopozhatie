@@ -59,7 +59,7 @@ router.post(
           friendshipId: f.id,
           senderId: req.userId,
           type: 'system',
-          text: `✨ Подписка «${tier === 'pro' ? 'Про' : 'Стандарт'}» подарена другу`,
+          text: `Подписка «${tier === 'pro' ? 'Про' : 'Стандарт'}» подарена другу`,
           meta: { premiumTier: tier },
         })
         push(f.id, message)
@@ -93,7 +93,7 @@ router.post(
       friendshipId,
       senderId: req.userId,
       type: 'system',
-      text: `🎁 ${catalog?.emoji || ''} ${catalog?.name || 'Подарок'}${
+      text: `Подарок: ${catalog?.name || 'Подарок'}${
         req.body?.comment ? ` — «${String(req.body.comment).slice(0, 120)}»` : ''
       }`,
       meta: { giftId, giftInstanceId: result.gift.id, anonymous: !!req.body?.anonymous },

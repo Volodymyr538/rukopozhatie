@@ -10,8 +10,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -138,7 +146,6 @@ fun HandshakeScreen(friendshipId: String, onBack: () -> Unit, onOpenChat: () -> 
 
     val challenge = state?.challenge
     val partnerName = state?.partnerName ?: "Друг"
-    val partnerEmoji = state?.partnerEmoji ?: "🫱"
     val matchPercent = challenge?.matchPercent
     val matched = (matchPercent ?: 0) >= 30
     val ringPercent = when {
@@ -148,10 +155,10 @@ fun HandshakeScreen(friendshipId: String, onBack: () -> Unit, onOpenChat: () -> 
         else -> 0f
     }
     val ringColor = when {
-        phase == "confirmed" -> HsGreen
-        matchPercent == null -> HsViolet
-        matched -> HsGreen
-        else -> HsRose
+        phase == "confirmed" -> HsText
+        matchPercent == null -> HsText
+        matched -> HsText
+        else -> HsDim
     }
 
     Column(
@@ -165,37 +172,46 @@ fun HandshakeScreen(friendshipId: String, onBack: () -> Unit, onOpenChat: () -> 
 
         HsCard {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Avatar(partnerEmoji, 78.dp)
-                Spacer(Modifier.height(8.dp))
-                Text(partnerName, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, color = HsText)
-                Text(statusLine(phase, partnerName, matchPercent, matched), color = HsDim, fontSize = 12.sp, textAlign = TextAlign.Center)
-                Spacer(Modifier.height(16.dp))
-                FriendshipRing(ringPercent, 138.dp, 12.dp) {
+                Avatar(partnerName, 78.dp)
+                Spacer(Modifier.height(10.dp))
+                Text(partnerName, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = HsText)
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    statusLine(phase, partnerName, matchPercent, matched),
+                    color = HsDim,
+                    fontSize = 11.sp,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(18.dp))
+                FriendshipRing(ringPercent, 138.dp, 12.dp, ringColor) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            when {
-                                matchPercent != null -> "$matchPercent%"
-                                phase == "recording" -> "…"
-                                else -> "🤝"
-                            },
-                            fontSize = if (matchPercent != null) 30.sp else 34.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (matchPercent != null) ringColor else HsText,
-                        )
-                        Text(
-                            if (matchPercent != null) "совпадение" else "ритм",
-                            color = HsDim,
-                            fontSize = 10.sp,
-                        )
+                        if (matchPercent != null) {
+                            Text(
+                                "$matchPercent%",
+                                fontSize = 30.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = HsText,
+                            )
+                            Text("совпадение", color = HsDim, fontSize = 9.sp, letterSpacing = 0.5.sp)
+                        } else {
+                            Icon(
+                                Icons.Outlined.Sync,
+                                contentDescription = null,
+                                tint = HsText,
+                                modifier = Modifier.size(34.dp),
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text("ритм", color = HsDim, fontSize = 9.sp, letterSpacing = 0.8.sp)
+                        }
                     }
                 }
 
                 if (session != null) {
-                    Spacer(Modifier.height(14.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Pill("+${session!!.points} ✦", HsGold)
-                        Pill("🔥 серия ${session!!.streak}", HsRose)
-                        Pill("${session!!.matchPercent}%", HsCyan)
+                    Spacer(Modifier.height(16.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Pill("+${session!!.points}", HsDim)
+                        Pill("серия ${session!!.streak}", HsDim)
+                        Pill("${session!!.matchPercent}%", HsDim)
                     }
                 }
             }
@@ -208,36 +224,37 @@ fun HandshakeScreen(friendshipId: String, onBack: () -> Unit, onOpenChat: () -> 
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(78.dp),
-                    color = if (matched || phase == "confirmed") HsGreen else HsViolet,
+                    color = if (matched || phase == "confirmed") HsText else HsDim,
                 )
+                Spacer(Modifier.height(6.dp))
                 Text(
                     if (phase == "recording") "тряси телефон — ловим твой ритм"
                     else if (phase == "scored") "вот как вы совпали"
                     else "ваш общий ритм сохранён",
                     color = HsDim,
-                    fontSize = 11.sp,
+                    fontSize = 10.sp,
                 )
             }
         }
 
         if (error != null) {
             HsCard {
-                Text(error!!, color = HsRose, fontSize = 12.sp)
+                Text(error!!, color = HsText, fontSize = 12.sp)
             }
         }
 
         when {
             phase == "confirmed" -> {
-                HsButton("💬 Открыть чат") { onOpenChat() }
+                HsButton("Открыть чат", icon = Icons.Outlined.ChatBubbleOutline) { onOpenChat() }
                 HsGhostButton("Готово") { onBack() }
             }
 
             phase == "scored" && challenge?.myConfirm == true -> {
                 HsCard {
                     Text(
-                        "Ты подтвердил. Ждём ${partnerName}…",
-                        color = HsCyan,
-                        fontSize = 13.sp,
+                        "Ты подтвердил. Ждём $partnerName…",
+                        color = HsText,
+                        fontSize = 12.sp,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -247,6 +264,7 @@ fun HandshakeScreen(friendshipId: String, onBack: () -> Unit, onOpenChat: () -> 
             phase == "scored" && matched -> {
                 HsButton(
                     "Подтвердить рукопожатие",
+                    icon = Icons.Outlined.Check,
                     loading = confirmBusy,
                 ) {
                     if (!confirmBusy) {
@@ -275,17 +293,17 @@ fun HandshakeScreen(friendshipId: String, onBack: () -> Unit, onOpenChat: () -> 
                 HsCard {
                     Text(
                         "Ритмы не совпали. Это нормально — попробуйте ещё раз синхроннее.",
-                        color = HsRose,
+                        color = HsText,
                         fontSize = 12.sp,
                     )
                 }
-                HsButton("Ещё раз") { attempt++ }
-                HsGhostButton("Назад") { onBack() }
+                HsButton("Ещё раз", icon = Icons.Outlined.Refresh) { attempt++ }
+                HsGhostButton("Назад", icon = Icons.AutoMirrored.Outlined.ArrowBack) { onBack() }
             }
 
             phase == "expired" || phase == "error" -> {
-                HsButton("Ещё раз") { attempt++ }
-                HsGhostButton("Назад") { onBack() }
+                HsButton("Ещё раз", icon = Icons.Outlined.Refresh) { attempt++ }
+                HsGhostButton("Назад", icon = Icons.AutoMirrored.Outlined.ArrowBack) { onBack() }
             }
 
             phase == "waiting" -> {
@@ -316,7 +334,7 @@ private fun statusLine(phase: String, partner: String, matchPercent: Int?, match
 }
 
 @Composable
-fun Waveform(samples: List<Float>, modifier: Modifier = Modifier, color: Color = HsViolet) {
+fun Waveform(samples: List<Float>, modifier: Modifier = Modifier, color: Color = HsText) {
     Canvas(modifier) {
         if (samples.size < 2) return@Canvas
         val step = this.size.width / (samples.size - 1)

@@ -10,9 +10,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CardGiftcard
+import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,10 +41,7 @@ fun ProfileTab(onLogout: () -> Unit) {
     var editing by remember { mutableStateOf(false) }
     var name by remember(user?.id) { mutableStateOf(user?.displayName ?: "") }
     var bio by remember(user?.id) { mutableStateOf(user?.bio ?: "") }
-    var emoji by remember(user?.id) { mutableStateOf(user?.emoji ?: "🫱") }
     var busy by remember { mutableStateOf(false) }
-
-    val palette = listOf("🫱", "🦊", "🐺", "🌙", "🔥", "🌊", "🍀", "⚡", "🎧", "🪐", "🧿", "🦋", "🐉", "🌵", "🕯", "🪄")
 
     fun save() {
         if (busy) return
@@ -47,7 +49,7 @@ fun ProfileTab(onLogout: () -> Unit) {
         scope.launch {
             try {
                 val updated = withContext(Dispatchers.IO) {
-                    Api.updateMe(name.trim().takeIf { it.isNotBlank() }, emoji, bio.trim())
+                    Api.updateMe(name.trim().takeIf { it.isNotBlank() }, null, bio.trim())
                 }
                 Store.user = updated
                 editing = false
@@ -83,21 +85,23 @@ fun ProfileTab(onLogout: () -> Unit) {
     ) {
         HsCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Avatar(emoji, 72.dp, user?.premium == true)
+                Avatar(name.ifBlank { "?" }, 72.dp, user?.premium == true)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(name.ifBlank { "Без имени" }, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = HsText)
-                    Text("@${user?.username ?: "—"}", color = HsDim, fontSize = 12.sp)
+                    Text(name.ifBlank { "Без имени" }, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = HsText)
+                    Text("@${user?.username ?: "—"}", color = HsDim, fontSize = 11.sp)
                     if (bio.isNotBlank()) {
+                        Spacer(Modifier.height(3.dp))
                         Text(bio, color = HsDim, fontSize = 11.sp)
                     }
-                    Spacer(Modifier.height(6.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Pill("✦ ${user?.points ?: 0}", HsGold)
+                    Spacer(Modifier.height(8.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        PointsBadge(user?.points ?: 0)
                         if (user?.premium == true) {
+                            Spacer(Modifier.width(6.dp))
                             Pill(
                                 if (user.premiumTier == "pro") "PRO" else "СТАНДАРТ",
-                                HsViolet,
+                                HsDim,
                             )
                         }
                     }
@@ -114,33 +118,13 @@ fun ProfileTab(onLogout: () -> Unit) {
                     color = HsDim,
                     fontSize = 12.sp,
                 )
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(12.dp))
                 HsGhostButton("Редактировать") { editing = true }
             } else {
                 HsField(name, { name = it }, "Имя")
                 Spacer(Modifier.height(8.dp))
                 HsField(bio, { bio = it }, "О себе", singleLine = false, minLines = 2)
-                Spacer(Modifier.height(10.dp))
-                Text("Аватар", color = HsDim, fontSize = 11.sp)
-                Spacer(Modifier.height(6.dp))
-                palette.chunked(8).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        row.forEach { candidate ->
-                            Box(
-                                Modifier
-                                    .clickable { emoji = candidate }
-                                    .padding(4.dp),
-                            ) {
-                                Text(
-                                    candidate,
-                                    fontSize = 22.sp,
-                                    color = if (candidate == emoji) HsViolet else HsText,
-                                )
-                            }
-                        }
-                    }
-                }
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box(Modifier.weight(1f)) {
                         HsButton("Сохранить", loading = busy) { save() }
@@ -154,9 +138,9 @@ fun ProfileTab(onLogout: () -> Unit) {
 
         HsCard {
             SectionTitle("Мои подарки")
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(10.dp))
             if (Store.gifts.isEmpty()) {
-                EmptyState("🎁", "Подарков нет", "Друзья могут прислать тебе подарок из магазина")
+                EmptyState(Icons.Outlined.CardGiftcard, "Подарков нет", "Друзья могут прислать тебе подарок из магазина")
             } else {
                 Store.gifts.forEach { gift ->
                     ProfileGiftRow(
@@ -170,13 +154,13 @@ fun ProfileTab(onLogout: () -> Unit) {
                             Store.flash("Подарок улучшен")
                         },
                     )
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(10.dp))
                 }
             }
         }
 
         HsCard {
-            HsGhostButton("Выйти из профиля", tint = HsRose) { onLogout() }
+            HsGhostButton("Выйти из профиля") { onLogout() }
         }
 
         Spacer(Modifier.height(12.dp))
@@ -186,8 +170,8 @@ fun ProfileTab(onLogout: () -> Unit) {
 @Composable
 private fun ProfileGiftRow(gift: Gift, onSell: () -> Unit, onUpgrade: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(gift.emoji, fontSize = 28.sp)
-        Spacer(Modifier.width(10.dp))
+        GiftGlyph(gift.giftId, 28.dp)
+        Spacer(Modifier.width(11.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 "${gift.name} · ур. ${gift.level}",
@@ -203,18 +187,23 @@ private fun ProfileGiftRow(gift: Gift, onSell: () -> Unit, onUpgrade: () -> Unit
         }
         if (gift.status == "active") {
             Column(horizontalAlignment = Alignment.End) {
-                Text("${gift.price} ✦", color = HsGold, fontSize = 12.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.Star, contentDescription = null, tint = HsDim, modifier = Modifier.size(11.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("${gift.price}", color = HsDim, fontSize = 11.sp)
+                }
+                Spacer(Modifier.height(3.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                     Text(
                         "продать",
-                        color = HsRose,
-                        fontSize = 11.sp,
+                        color = HsDim,
+                        fontSize = 10.sp,
                         modifier = Modifier.clickable { onSell() },
                     )
                     Text(
                         "улучшить",
-                        color = HsCyan,
-                        fontSize = 11.sp,
+                        color = HsText,
+                        fontSize = 10.sp,
                         modifier = Modifier.clickable { onUpgrade() },
                     )
                 }

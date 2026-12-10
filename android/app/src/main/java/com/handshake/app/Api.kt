@@ -200,7 +200,7 @@ object Api {
         return HandshakeState(
             Challenge.from(j.getJSONObject("challenge")),
             partner?.str("displayName") ?: "Друг",
-            partner?.str("emoji") ?: "🫱",
+            partner?.str("emoji") ?: "",
         )
     }
 
@@ -251,7 +251,7 @@ object Api {
             ShopGift(
                 g.str("id"),
                 g.str("name"),
-                g.str("emoji", "🎁"),
+                g.str("emoji", ""),
                 g.ints("price"),
                 g.str("rarity", "common"),
                 g.flag("locked"),
@@ -262,7 +262,7 @@ object Api {
             ShopAmulet(
                 a.str("id"),
                 a.str("name"),
-                a.str("emoji", "🧿"),
+                a.str("emoji", ""),
                 a.ints("price"),
                 a.str("description"),
                 a.flag("locked"),

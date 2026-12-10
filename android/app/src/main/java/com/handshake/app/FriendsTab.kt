@@ -10,9 +10,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.People
+import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material.icons.outlined.WorkspacePremium
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -91,9 +100,12 @@ fun FriendsTab(onOpenFriend: (String) -> Unit, onHandshake: (String) -> Unit) {
                     HsField(query, { query = it }, "@логин друга")
                 }
                 Spacer(Modifier.width(8.dp))
-                Box(Modifier.width(64.dp)) {
-                    HsButton("+", loading = busy) { addFriend() }
-                }
+                HsIconButton(
+                    Icons.Outlined.Add,
+                    contentDescription = "Добавить",
+                    filled = true,
+                    size = 48.dp,
+                ) { addFriend() }
             }
         }
 
@@ -102,13 +114,14 @@ fun FriendsTab(onOpenFriend: (String) -> Unit, onHandshake: (String) -> Unit) {
             Store.incoming.forEach { request ->
                 HsCard(padding = 14.dp) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Avatar(request.user.emoji, 44.dp)
+                        Avatar(request.user.displayName, 44.dp)
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Text(
                                 request.user.displayName,
                                 color = HsText,
                                 fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.sp,
                             )
                             Text("@${request.user.username}", color = HsDim, fontSize = 11.sp)
                         }
@@ -116,10 +129,10 @@ fun FriendsTab(onOpenFriend: (String) -> Unit, onHandshake: (String) -> Unit) {
                     Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Box(Modifier.weight(1f)) {
-                            HsButton("Принять") { accept(request.friendshipId) }
+                            HsButton("Принять", icon = Icons.Outlined.Check) { accept(request.friendshipId) }
                         }
                         Box(Modifier.weight(1f)) {
-                            HsGhostButton("Отклонить", tint = HsRose) { decline(request.friendshipId) }
+                            HsGhostButton("Отклонить", icon = Icons.Outlined.Close) { decline(request.friendshipId) }
                         }
                     }
                 }
@@ -131,7 +144,7 @@ fun FriendsTab(onOpenFriend: (String) -> Unit, onHandshake: (String) -> Unit) {
             Store.outgoing.forEach { request ->
                 HsCard(padding = 12.dp) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Avatar(request.user.emoji, 36.dp)
+                        Avatar(request.user.displayName, 36.dp)
                         Spacer(Modifier.width(10.dp))
                         Text(
                             "ждём ответа от ${request.user.displayName}",
@@ -148,7 +161,7 @@ fun FriendsTab(onOpenFriend: (String) -> Unit, onHandshake: (String) -> Unit) {
 
         if (Store.friends.isEmpty()) {
             HsCard {
-                EmptyState("🫥", "Пока пусто", "Добавь друга по логину — и тряхните телефонами")
+                EmptyState(Icons.Outlined.People, "Пока пусто", "Добавь друга по логину — и тряхните телефонами")
             }
         } else {
             Store.friends.forEach { friend ->
@@ -166,7 +179,7 @@ private fun FriendCard(friend: Friend, onOpenFriend: (String) -> Unit, onHandsha
         padding = 14.dp,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Avatar(friend.user.emoji, 50.dp, friend.user.premium, friend.online)
+            Avatar(friend.user.displayName, 50.dp, friend.user.premium, friend.online)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -179,34 +192,47 @@ private fun FriendCard(friend: Friend, onOpenFriend: (String) -> Unit, onHandsha
                         overflow = TextOverflow.Ellipsis,
                     )
                     if (friend.user.premium) {
-                        Spacer(Modifier.width(6.dp))
-                        Text("✨", fontSize = 11.sp)
+                        Spacer(Modifier.width(5.dp))
+                        Icon(
+                            Icons.Outlined.WorkspacePremium,
+                            contentDescription = null,
+                            tint = HsText,
+                            modifier = Modifier.size(13.dp),
+                        )
                     }
                 }
                 Text("@${friend.user.username}", color = HsDim, fontSize = 11.sp)
-                Spacer(Modifier.height(5.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Pill("🔥 ${friend.streak}", HsRose)
-                    Pill("${friend.vibeFriend.emoji} ${friend.vibeFriend.label}", HsCyan)
+                Spacer(Modifier.height(7.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Pill("${friend.streak} дн.", HsDim)
+                    Spacer(Modifier.width(6.dp))
+                    Icon(
+                        vibeGlyph(friend.vibeFriend.key),
+                        contentDescription = null,
+                        tint = HsDim,
+                        modifier = Modifier.size(12.dp),
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(friend.vibeFriend.label, color = HsDim, fontSize = 10.sp)
                 }
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(
                     "${friend.score.toInt()}%",
-                    color = HsViolet,
+                    color = HsText,
                     fontWeight = FontWeight.Bold,
                     fontSize = 20.sp,
                 )
-                Text("дружба", color = HsDim, fontSize = 10.sp)
+                Text("дружба", color = HsDim, fontSize = 9.sp, letterSpacing = 0.4.sp)
             }
         }
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.weight(1f)) {
                 HsGhostButton("Профиль") { onOpenFriend(friend.friendshipId) }
             }
             Box(Modifier.weight(1f)) {
-                HsButton("🤝 Тряхнуть") { onHandshake(friend.friendshipId) }
+                HsButton("Тряхнуть", icon = Icons.Outlined.Sync) { onHandshake(friend.friendshipId) }
             }
         }
     }

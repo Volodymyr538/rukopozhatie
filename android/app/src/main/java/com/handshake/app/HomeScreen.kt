@@ -17,6 +17,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.People
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Storefront
+import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -83,27 +92,28 @@ fun HomeScreen(
     ) {
         Spacer(Modifier.height(14.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Avatar(Store.user?.emoji ?: "🫱", 42.dp, Store.user?.premium == true)
-            Spacer(Modifier.width(10.dp))
+            Avatar(Store.user?.displayName ?: "?", 42.dp, Store.user?.premium == true)
+            Spacer(Modifier.width(11.dp))
             Column(Modifier.weight(1f)) {
                 Text(
                     "РУКОПОЖАТИЕ",
-                    fontSize = 15.sp,
+                    fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     color = HsText,
+                    letterSpacing = 2.4.sp,
                 )
                 Text(
                     "привет, ${Store.user?.displayName ?: "друг"}",
-                    fontSize = 11.sp,
+                    fontSize = 10.sp,
                     color = HsDim,
                 )
             }
-            Pill("✦ ${Store.user?.points ?: 0}", HsGold)
+            PointsBadge(Store.user?.points ?: 0)
             Spacer(Modifier.width(8.dp))
             Box(
                 Modifier
                     .clip(RoundedCornerShape(12.dp))
-                    .background(HsCard2)
+                    .background(HsCard)
                     .clickable {
                         scope.launch {
                             try {
@@ -114,15 +124,15 @@ fun HomeScreen(
                             }
                         }
                     }
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                    .padding(9.dp),
             ) {
-                Text("⟳", color = HsDim, fontSize = 14.sp)
+                Icon(Icons.Outlined.Refresh, contentDescription = "Обновить", tint = HsDim, modifier = Modifier.size(17.dp))
             }
         }
 
         if (error != null) {
             Spacer(Modifier.height(8.dp))
-            Text(error!!, color = HsRose, fontSize = 11.sp)
+            Text(error!!, color = HsText, fontSize = 11.sp)
         }
 
         Spacer(Modifier.height(12.dp))
@@ -130,9 +140,9 @@ fun HomeScreen(
         if (loading) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("🤝", fontSize = 38.sp)
-                    Spacer(Modifier.height(8.dp))
-                    Text("синхронизируем дружбу…", color = HsDim, fontSize = 12.sp)
+                    Icon(Icons.Outlined.Sync, contentDescription = null, tint = HsDim, modifier = Modifier.size(34.dp))
+                    Spacer(Modifier.height(10.dp))
+                    Text("синхронизируем дружбу…", color = HsDim, fontSize = 11.sp, letterSpacing = 0.4.sp)
                 }
             }
         } else {
@@ -150,34 +160,51 @@ fun HomeScreen(
     }
 }
 
+private data class TabItem(val icon: ImageVector, val label: String)
+
 @Composable
 private fun BottomBar(selected: Int, onSelect: (Int) -> Unit) {
     val items = listOf(
-        "👥" to "Друзья",
-        "✋" to "Сеансы",
-        "🛍" to "Магазин",
-        "🙂" to "Профиль",
+        TabItem(Icons.Outlined.People, "Друзья"),
+        TabItem(Icons.Outlined.History, "Сеансы"),
+        TabItem(Icons.Outlined.Storefront, "Магазин"),
+        TabItem(Icons.Outlined.Person, "Профиль"),
     )
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp),
+            .padding(vertical = 6.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
     ) {
-        items.forEachIndexed { index, (emoji, label) ->
+        items.forEachIndexed { index, item ->
+            val active = index == selected
             Column(
                 Modifier
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(14.dp))
                     .clickable { onSelect(index) }
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                    .padding(horizontal = 12.dp, vertical = 7.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(emoji, fontSize = 18.sp)
+                Box(
+                    Modifier
+                        .width(18.dp)
+                        .height(2.dp)
+                        .background(if (active) HsText else androidx.compose.ui.graphics.Color.Transparent),
+                )
+                Spacer(Modifier.height(7.dp))
+                Icon(
+                    item.icon,
+                    contentDescription = item.label,
+                    tint = if (active) HsText else HsDim,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(Modifier.height(4.dp))
                 Text(
-                    label,
-                    fontSize = 10.sp,
-                    color = if (index == selected) HsViolet else HsDim,
-                    fontWeight = if (index == selected) FontWeight.SemiBold else FontWeight.Normal,
+                    item.label,
+                    fontSize = 9.sp,
+                    color = if (active) HsText else HsDim,
+                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                    letterSpacing = 0.3.sp,
                 )
             }
         }
